@@ -6,8 +6,8 @@ This is a project to load Snowplow enriched events into the [Google BigQuery](ht
 
 This application consists of two independent apps:
 
-1. **Snowplow BigQuery Loader**, an [Apache Beam](https://beam.apache.org/) job which reads Snowplow enriched data from Google PubSub, transform into BigQuery-friendly format and loads it. Also it writes data into auxiliary `types` PubSub topic
-2. **Snowplow BigQuery Mutator**, a Scala app which reads `types` PubSub topic and performs necessary table mutations to add new columns
+1. **Snowplow BigQuery Loader**, an [Apache Beam](https://beam.apache.org/) job which reads Snowplow enriched data from Google PubSub, transform into BigQuery-friendly format and loads it. Also it writes data into auxiliary `typesTopic` PubSub topic
+2. **Snowplow BigQuery Mutator**, a Scala app which reads `typesSubscription` and performs necessary table mutations to add new columns
 3. **Snoplow BigQuery Forwarder**, an auxiliary Apache Beam job used to recover data from `failedInserts` topic (e.g. due *mutation lag*)
 
 ### Snowplow BigQuery Loader
@@ -17,14 +17,13 @@ This application consists of two independent apps:
 An Apache Beam job intended to run on [Google Dataflow](https://cloud.google.com/dataflow/) and load enriched data from `enriched` PubSub topic to Google BigQuery.
 
 #### Algorithm
-The Loader:
 
 * Reads Snowplow enriched events from `input` PubSub subscription
 * Uses the JSON transformer from the Snowplow Scala Analytics SDK to convert those enriched events into JSONs
 * Uses [Iglu Client](https://github.com/snowplow/iglu-scala-client/) to fetch JSON Schemas for contexts and self-describing events
 * Uses [Iglu Schema DDL](https://github.com/snowplow/iglu/tree/master/0-common/schema-ddl) to [transform](#transformations) contexts and self-describing events into BigQuery format 
 * Writes transformed data into BigQuery
-* Writes all encountered iglu types into `types` PubSub topic
+* Writes all encountered iglu types into `typesTopic` topic
 * Writes all data failed to be processed into `badRows` PubSub topic
 * Write data that succeeded to be transformed, but failed to be loaded into `failedInserts` topic
 
@@ -32,13 +31,11 @@ The Loader:
 
 #### Overview
 
-This is a Scala app which reads data from `types` PubSub topic and performs table mutations.
+This is a Scala app which reads data from `typesSubscription` PubSub topic and performs table mutations.
 
 #### Algorithm
 
-The algorithm is as follows:
-
-* Read messages from `types` topic
+* Read messages from `typesSubscription`
 * Find out if message contains a type that has not been encountered yet (by checking internal cache)
 * If message contains new type - double-check it with connected BigQuery table
 * If type is not in the table - fetch its JSON Schema from Iglu Registry

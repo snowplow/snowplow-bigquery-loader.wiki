@@ -1,6 +1,6 @@
 ## Setup guide
 
-### Configuration file 
+## Configuration file 
 
 Both Loader and Mutator use same configuration file with [iglu:com.snowplowanalytics.snowplow.storage/bigquery_config/jsonschema/][config] schema, that looks like following:
 
@@ -39,7 +39,7 @@ Both Loader and Mutator use same configuration file with [iglu:com.snowplowanaly
 * `load` specifies loading mode and explained in dedicated section
 * `purpose` is a standard storage configuration, can be only `ENRICHED_EVENTS`
 
-#### Loading mode
+### Loading mode
 
 BigQuery supports two loading API:
 
@@ -152,6 +152,20 @@ Forwarder as well as Loader can be submitted from any machine authenticated to s
 
 Its only unique option is `failedInsertsSub`, which is a subscription (which must be created *upfront*) with failed inserts.
 
+Note that by convention both Dataflow jobs (Forwarder and Loader) accept CLI options with `=` symbol and camelCase, while Mutator accepts in UNIX style (without `=`).
+
+## Docker support
+
+All three applications are available as Docker images.
+
+* `snowplow-docker-registry.bintray.io/snowplow/snowplow-bigquery-loader:0.1.0`
+* `snowplow-docker-registry.bintray.io/snowplow/snowplow-bigquery-forwarder:0.1.0`
+* `snowplow-docker-registry.bintray.io/snowplow/snowplow-bigquery-mutator:0.1.0`
+
+### Partitioning
+
+During initial setup it is strictly recommended to [setup partitioning][partitioning-setup] on `derived_tstamp` property.
+Mutator's `create` does not automatically adding partitioning yet.
 
 [config]: https://github.com/snowplow/iglu-central/tree/master/schemas/com.snowplowanalytics.snowplow.storage/bigquery_config/jsonschema
 [topics-and-formats]: https://github.com/snowplow-incubator/snowplow-bigquery-loader/wiki#topics-and-message-formats
@@ -159,3 +173,4 @@ Its only unique option is `failedInsertsSub`, which is a subscription (which mus
 [load-jobs]: https://cloud.google.com/bigquery/docs/reference/rest/v2/jobs
 [forwarder]: TODO
 [dataflow-cli]: https://cloud.google.com/dataflow/pipelines/specifying-exec-params#setting-other-cloud-pipeline-options
+[partitioning-setup]: https://cloud.google.com/bigquery/docs/creating-column-partitions
