@@ -68,8 +68,10 @@ It reads a subscription from `failedInserts` and simply performs insert statemen
 
 Snowplow BigQuery Loader uses Google PubSub topics and subscriptions to store intermeidate data and communicate between applications.
 
-* `enriched` subscription - data enriched by Beam Enrich, in canonical TSV+JSON format
-* `types` topic - all shredded types encountered by Snowplow Loader are sinked here with ~5 seconds interval
+* `enriched` subscription - data enriched by Beam Enrich, in canonical `TSV+JSON format`
+* `types` topic - all shredded types in `iglu:com.snowplowanalytics.snowplow/shredded_type/jsonschema/1-0-0` self-describing payload encountered by Snowplow Loader are sinked here with ~5 seconds interval
 * `typesSubscription` subscription - subscription to `types` topic used by Mutator with `iglu:com.snowplowanalytics.snowplow/shredded_type/jsonschema/1-0-0` self-describing payload
-* `badRows` topic - data that could not be processed by Loader due Iglu Registry unavailability
-* `failedInserts` topic - data that has been successfully transformed by Loader, but failed loading to BigQuery usually due *mutation lag*
+* `badRows` topic - data that could not be processed by Loader due Iglu Registry unavailability with `bad rows` format
+* `failedInserts` topic - data that has been successfully transformed by Loader, but failed loading to BigQuery usually due mutation lag in `BigQuery JSON` format
+
+
