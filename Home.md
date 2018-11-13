@@ -49,6 +49,13 @@ The algorithm is as follows:
 
 An Apache Beam job intended to run on [Google Dataflow](https://cloud.google.com/dataflow/) and load enriched data from `failedInserts` into BigQuery.
 
+#### Overview
+
+This is a very generic and primitive Dataflow job. It could be done using standard Dataflow template jobs.
+But standard template job cannot accept subscription, only topic, which means it must be running all the time and 99% of time it will be idle.
+
+**Note**: Forwarder is a streaming job, which means it won't terminate automatically once it loads everything to BigQuery - it must be done manually once it process enough records.
+
 #### Mutation lag
 
 BigQuery Loader inserts data into BigQuery in near real-time.
@@ -60,8 +67,6 @@ This topic contains JSON objects *ready to be loaded to BigQuery* (i.e. not cano
 
 In order to load this data again from `failedInserts` to BigQuery you can use Forwarder job.
 It reads a subscription from `failedInserts` and simply performs insert statements.
-
-**Note**: this is a streaming job and hence does not finish when `failedInserts` subscription is drained. It should be shutdown manually after it processed enough data.
 
 ### Topics and message formats
 

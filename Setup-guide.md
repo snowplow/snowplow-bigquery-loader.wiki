@@ -1,4 +1,4 @@
-## Configuration
+## Setup guide
 
 ### Configuration file 
 
@@ -83,9 +83,79 @@ However, load jobs API is cheaper and provides much fewer duplicates.
 
 ## Command line options
 
+All three apps: Loader, Mutator and Forwarder accept path to above config file and to Iglu resolver config.
+
+### Loader
+
+Loader accepts these two arguments and [any other][dataflow-cli], supported by Google Cloud Dataflow.
+
+```
+./snowplow-bigquery-loader \
+    --config=$CONFIG \
+    --resolver=$RESOLVER
+```
+
+This can be launched from any machine authenticated to submit Dataflow jobs.
+
+### Mutator
+
+Mutator has three subcommands: listen, create and add-column.
+
+#### `listen`
+
+`listen` is primary one and used to automate table migrations.
+
+```
+./snowplow-bigquery-mutator \
+    listen
+    --config $CONFIG \
+    --resolver $RESOLVER \
+    --verbose               # Optional, for debug only
+```
+
+#### `add-column`
+
+`add-column` can be used once to add particular column manually. This should eliminate chance of mutation lag and necessity of running forwarder job.
+
+```
+./snowplow-bigquery-mutator \
+    add-column \
+    --config $CONFIG \
+    --resolver $RESOLVER \
+    --shred-property CONTEXTS \
+    --schema iglu:com.acme/app_context/jsonschema/1-0-0
+```
+
+Specified schema must be present in one of Iglu registries in resolver configuration.
+
+#### `create`
+
+`create` just creates empty table with atomic structure.
+
+```
+./snowplow-bigquery-mutator \
+    create \
+    --config $CONFIG \
+    --resolver $RESOLVER
+```
+
+### Forwarder
+
+Forwarder as well as Loader can be submitted from any machine authenticated to submit Dataflow jobs.
+
+```
+./snowplow-bigquery-forwarder \
+    --config=$CONFIG \
+    --resolver=$RESOLVER
+    --failedInsertsSub=$FAILED_INSERTS_SUB
+```
+
+Its only unique option is `failedInsertsSub`, which is a subscription (which must be created *upfront*) with failed inserts.
+
 
 [config]: https://github.com/snowplow/iglu-central/tree/master/schemas/com.snowplowanalytics.snowplow.storage/bigquery_config/jsonschema
 [topics-and-formats]: https://github.com/snowplow-incubator/snowplow-bigquery-loader/wiki#topics-and-message-formats
 [streaming-inserts]: https://cloud.google.com/bigquery/streaming-data-into-bigquery
 [load-jobs]: https://cloud.google.com/bigquery/docs/reference/rest/v2/jobs
 [forwarder]: TODO
+[dataflow-cli]: https://cloud.google.com/dataflow/pipelines/specifying-exec-params#setting-other-cloud-pipeline-options
