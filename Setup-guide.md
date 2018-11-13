@@ -162,7 +162,7 @@ All three applications are available as Docker images.
 * `snowplow-docker-registry.bintray.io/snowplow/snowplow-bigquery-forwarder:0.1.0`
 * `snowplow-docker-registry.bintray.io/snowplow/snowplow-bigquery-mutator:0.1.0`
 
-### Partitioning
+## Partitioning
 
 During initial setup it is strictly recommended to [setup partitioning][partitioning-setup] on `derived_tstamp` property.
 Mutator's `create` does not automatically adding partitioning yet.
