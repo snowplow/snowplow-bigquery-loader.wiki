@@ -78,7 +78,7 @@ Unlike near-realtime streaming inserts API, load jobs are more batch-oriented.
 
 Note that load jobs do not support `retry` (as streaming inserts do not support `frequency`).
 
-It is generally recommended to stick with streaming jobs API without retries (and use [forwarder job][forwarder]) to recover data from `failedInserts`.
+It is generally recommended to stick with streaming jobs API without retries (and use [forwarder job][forwarder] to recover data from `failedInserts`).
 However, load jobs API is cheaper and provides much fewer duplicates.
 
 ## Command line options
