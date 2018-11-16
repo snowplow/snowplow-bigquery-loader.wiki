@@ -10,6 +10,8 @@ This application consists of two independent apps:
 2. **Snowplow BigQuery Mutator**, a Scala app which reads `typesSubscription` and performs necessary table mutations to add new columns
 3. **Snoplow BigQuery Forwarder**, an auxiliary Apache Beam job used to recover data from `failedInserts` topic (e.g. due *mutation lag*)
 
+![Snowplow BigQuery architecture](https://raw.githubusercontent.com/snowplow/snowplowanalytics.com/6df5f6188f9e38c95e09acf171f9e99b3ebbf914/assets/img/blog/2018/11/bigquery-architecture.png)
+
 ### Snowplow BigQuery Loader
 
 #### Overview
