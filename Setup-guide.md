@@ -2,7 +2,7 @@
 
 ## Configuration file 
 
-Loader, Mutator and Repeater use same configuration file with [iglu:com.snowplowanalytics.snowplow.storage/bigquery_config/jsonschema/][config] schema, that looks like following:
+Loader, Mutator, Repeater and Forwarder accept the same configuration file with [iglu:com.snowplowanalytics.snowplow.storage/bigquery_config/jsonschema/][config] schema, which looks like this:
 
 ```json
 {
@@ -31,24 +31,24 @@ Loader, Mutator and Repeater use same configuration file with [iglu:com.snowplow
 }
 ```
 
-* All topics and subscriptions (`input`, `typesTopic`, `typesSubscription`, `badRows` and `failedInserts`) explained in [topics and message formats][topics-and-formats] section.
-* `projectId` used to group all resources (topics, subscriptions and BigQuery table)
-* `datasetId` and `tableId` (along with `projectId`) allow to identify BigQuery table to load
-* `name` is an arbitrary human-readable description of a storage target
-* `id` is unique identification in UUID format
-* `load` specifies loading mode and explained in dedicated section
-* `purpose` is a standard storage configuration, can be only `ENRICHED_EVENTS`
+* All topics and subscriptions (`input`, `typesTopic`, `typesSubscription`, `badRows` and `failedInserts`) are explained in the [topics and message formats][topics-and-formats] section.
+* `projectId` is used to group all resources (topics, subscriptions and BigQuery table).
+* `datasetId` and `tableId` (along with `projectId`) specify the target BigQuery table.
+* `name` is an arbitrary human-readable description of the storage target.
+* `id` is a unique identificator in UUID format.
+* `load` specifies the loading mode and is explained in the dedicated section below.
+* `purpose` is a standard storage configuration. Its only valid value currently is `ENRICHED_EVENTS`.
 
 ### Loading mode
 
-BigQuery supports two loading API:
+BigQuery supports two loading APIs:
 
-* [Streaming inserts][streaming-inserts]
+* [Streaming inserts API][streaming-inserts]
 * [Load jobs API][load-jobs]
 
-In order to configure BigQuery Loader to use one of above APIs, you can use `load` property.
+You can use the `load` property to configure Loader to use one of them.
 
-In case of **streaming inserts** it can be following:
+For example, the configuration for using **streaming inserts** can look like this:
 
 ```json
 {
@@ -59,10 +59,10 @@ In case of **streaming inserts** it can be following:
 }
 ```
 
-`retry` specifies if BigQuery loader needs to retry inserts that were failed (e.g. due mutation lag) infinitely or send them straight to `failedInserts` topic.
-Note that if loader won't be able to insert row - it will keep trying which can throttle whole job, so that it will have to be restarted.
+`retry` specifies if failed inserts (eg due to mutation lag) should be retried infinitely or sent straight to the `failedInserts` topic.
+If a row cannot be inserted, it will be re-tried indefinitely, which can throttle the whole job. In that case a restart might be required.
 
-In case of **load jobs** it can look like following:
+The configuration for using **load jobs** can look like this:
 
 ```json
 {
@@ -73,21 +73,19 @@ In case of **load jobs** it can look like following:
 }
 ```
 
-`frequency` specifies how often should load job performed, in seconds.
-Unlike near-realtime streaming inserts API, load jobs are more batch-oriented.
+`frequency` specifies how often the load job should be performed, in seconds. Unlike the near-real-time **streaming inserts** API, load jobs are more batch-oriented.
 
-Note that load jobs do not support `retry` (as streaming inserts do not support `frequency`).
+Load jobs do not support `retry` (and streaming inserts do not support `frequency`).
 
-It is generally recommended to stick with streaming jobs API without retries (and use [repeater][repeater] to recover data from `failedInserts`).
-However, load jobs API is cheaper and provides much fewer duplicates.
+It is generally recommended to stick with the **streaming jobs** API without retries and use [Repeater][repeater] to recover data from `failedInserts`. However, the **load jobs** API is cheaper and generates fewer duplicates.
 
 ## Command line options
 
-All four apps accept a path to above config file and to Iglu resolver config.
+All four apps accept a path to a config file as specified above, and to an Iglu resolver config.
 
 ### Loader
 
-Loader accepts these two arguments and [any other][dataflow-cli], supported by Google Cloud Dataflow.
+Loader accepts these two arguments and [any other][dataflow-cli] supported by Google Cloud Dataflow.
 
 ```bash
 $ ./snowplow-bigquery-loader \
@@ -103,19 +101,19 @@ Mutator has three subcommands: `listen`, `create` and `add-column`.
 
 #### `listen`
 
-`listen` is primary one and used to automate table migrations.
+`listen` is the primary command and is used to automate table migrations.
 
 ```bash
 $ ./snowplow-bigquery-mutator \
     listen
     --config $CONFIG \
     --resolver $RESOLVER \
-    --verbose               # Optional, for debug only
+    --verbose               # Optional, for debugging only
 ```
 
 #### `add-column`
 
-`add-column` can be used once to add particular column manually. This should eliminate chance of mutation lag and necessity of running forwarder job.
+`add-column` can be used once to add a column manually. This should eliminate the risk of mutation lag and the necessity to run a Repeater or Forwarder job.
 
 ```bash
 $ ./snowplow-bigquery-mutator \
@@ -125,11 +123,11 @@ $ ./snowplow-bigquery-mutator \
     --shred-property CONTEXTS \ --schema iglu:com.acme/app_context/jsonschema/1-0-0
 ```
 
-Specified schema must be present in one of Iglu registries in resolver configuration.
+The specified schema must be present in one of the Iglu registries in the resolver configuration.
 
 #### `create`
 
-`create` just creates empty table with atomic structure.
+`create` creates an empty table with `atomic` structure.
 
 ```bash
 $ ./snowplow-bigquery-mutator \
@@ -140,7 +138,7 @@ $ ./snowplow-bigquery-mutator \
 
 ### Repeater
 
-It is better to constantly run Repeater on a small/cheap node or Docker container.
+We recommend constantly running Repeater on a small / cheap node or Docker container.
 
 ```bash
 $ ./snowplow-bigquery-repeater \
@@ -149,15 +147,16 @@ $ ./snowplow-bigquery-repeater \
     --resolver $RESOLVER \
     --failedInsertsSub $FAILED_INSERTS_SUB \
     --deadEndBucket $DEAD_END_GCS \   # Must start with gcs:\\ prefix
-    --desperatesBufferSize 20 \       # Size of a batch to send to a dead end bucket
-    --desperatesWindow 20 \           # Window duration, after which bad rows will be sunk into dead end bucket
-    --backoffPeriod 900               # Amount of seconds to wait before attempting an re-insert (calculated against etl_tstamp)
+    --desperatesBufferSize 20 \       # Size of the batch to send to the dead-end bucket
+    --desperatesWindow 20 \           # Window duration after which bad rows will be sunk into the dead-end bucket
+    --backoffPeriod 900               # Seconds to wait before attempting a re-insert (calculated against etl_tstamp)
 ```
-`desperatesBufferSize`, `desperatesWindow`, `backoffPeriod` are optional parameters.
+
+`desperatesBufferSize`, `desperatesWindow` and `backoffPeriod` are optional parameters.
 
 ### Forwarder
 
-Forwarder as well as Loader can be submitted from any machine authenticated to submit Dataflow jobs.
+Like Loader, Forwarder can be submitted from any machine authenticated to submit Dataflow jobs.
 
 ```bash
 $ ./snowplow-bigquery-forwarder \
@@ -166,9 +165,9 @@ $ ./snowplow-bigquery-forwarder \
     --failedInsertsSub=$FAILED_INSERTS_SUB
 ```
 
-Its only unique option is `failedInsertsSub`, which is a subscription (which must be created *upfront*) with failed inserts.
+Its only unique option is `failedInsertsSub`, which is a subscription (that must be created *upfront*) to the `failedInserts` topic.
 
-Note that by convention both Dataflow jobs (Forwarder and Loader) accept CLI options with `=` symbol and camelCase, while Mutator and Forwarder accept them in UNIX style (without `=`).
+By convention both Dataflow jobs (Forwarder and Loader) accept CLI options with `=` symbol and camelCase, while Mutator and Repeater accept them in UNIX style (without `=`).
 
 ## Docker support
 
@@ -181,8 +180,8 @@ All four applications are available as Docker images.
 
 ## Partitioning
 
-During initial setup it is strictly recommended to [setup partitioning][partitioning-setup] on `derived_tstamp` property.
-Mutator's `create` does not automatically adding partitioning yet.
+During initial setup it is strictly recommended to [setup partitioning][partitioning-setup] on the `derived_tstamp` property.
+Mutator's `create` command does not automatically adding partitioning yet.
 
 [config]: https://github.com/snowplow/iglu-central/tree/master/schemas/com.snowplowanalytics.snowplow.storage/bigquery_config/jsonschema
 [topics-and-formats]: https://github.com/snowplow-incubator/snowplow-bigquery-loader/wiki#topics-and-message-formats
