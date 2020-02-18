@@ -53,7 +53,6 @@ A JVM application that reads a `failedInserts` subscriptions and tries to re-ins
 
 Repeater has several important behavior aspects:
 
-* It is better to run Repeater constantly on a very small/cheap node
 * If pulled record is not a valid Snowplow event, it will result into [iglu:com.snowplowanalytics.snowplow.badrows/loader_recovery_error/jsonschema/1-0-0][loader_recovery_error] bad row
 * If pulled record is a valid event, Repeater will wait some time (5 minutes by default) compared to `etl_tstamp` before attempting to re-insert it, in order to let Mutator do its job
 * If Database responds with an error, the row will get transformed into  [iglu:com.snowplowanalytics.snowplow.badrows/loader_recovery_error/jsonschema/1-0-0][loader_recovery_error] bad row

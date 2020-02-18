@@ -2,9 +2,9 @@
 
 ## Configuration file 
 
-Both Loader and Mutator use same configuration file with [iglu:com.snowplowanalytics.snowplow.storage/bigquery_config/jsonschema/][config] schema, that looks like following:
+Loader, Mutator and Repeater use same configuration file with [iglu:com.snowplowanalytics.snowplow.storage/bigquery_config/jsonschema/][config] schema, that looks like following:
 
-```
+```json
 {
     "schema": "iglu:com.snowplowanalytics.snowplow.storage/bigquery_config/jsonschema/1-0-0",
     "data": {
@@ -50,7 +50,7 @@ In order to configure BigQuery Loader to use one of above APIs, you can use `loa
 
 In case of **streaming inserts** it can be following:
 
-```
+```json
 {
     "load": {
         "mode": "STREAMING_INSERTS",
@@ -64,7 +64,7 @@ Note that if loader won't be able to insert row - it will keep trying which can 
 
 In case of **load jobs** it can look like following:
 
-```
+```json
 {
     "load": {
         "mode": "FILE_LOADS",
@@ -78,19 +78,19 @@ Unlike near-realtime streaming inserts API, load jobs are more batch-oriented.
 
 Note that load jobs do not support `retry` (as streaming inserts do not support `frequency`).
 
-It is generally recommended to stick with streaming jobs API without retries (and use [forwarder job][forwarder] to recover data from `failedInserts`).
+It is generally recommended to stick with streaming jobs API without retries (and use [repeater][repeater] to recover data from `failedInserts`).
 However, load jobs API is cheaper and provides much fewer duplicates.
 
 ## Command line options
 
-All three apps: Loader, Mutator and Forwarder accept path to above config file and to Iglu resolver config.
+All four apps accept a path to above config file and to Iglu resolver config.
 
 ### Loader
 
 Loader accepts these two arguments and [any other][dataflow-cli], supported by Google Cloud Dataflow.
 
-```
-./snowplow-bigquery-loader \
+```bash
+$ ./snowplow-bigquery-loader \
     --config=$CONFIG \
     --resolver=$RESOLVER
 ```
@@ -99,14 +99,14 @@ This can be launched from any machine authenticated to submit Dataflow jobs.
 
 ### Mutator
 
-Mutator has three subcommands: listen, create and add-column.
+Mutator has three subcommands: `listen`, `create` and `add-column`.
 
 #### `listen`
 
 `listen` is primary one and used to automate table migrations.
 
-```
-./snowplow-bigquery-mutator \
+```bash
+$ ./snowplow-bigquery-mutator \
     listen
     --config $CONFIG \
     --resolver $RESOLVER \
@@ -117,13 +117,12 @@ Mutator has three subcommands: listen, create and add-column.
 
 `add-column` can be used once to add particular column manually. This should eliminate chance of mutation lag and necessity of running forwarder job.
 
-```
-./snowplow-bigquery-mutator \
+```bash
+$ ./snowplow-bigquery-mutator \
     add-column \
     --config $CONFIG \
     --resolver $RESOLVER \
-    --shred-property CONTEXTS \
-    --schema iglu:com.acme/app_context/jsonschema/1-0-0
+    --shred-property CONTEXTS \ --schema iglu:com.acme/app_context/jsonschema/1-0-0
 ```
 
 Specified schema must be present in one of Iglu registries in resolver configuration.
@@ -132,19 +131,36 @@ Specified schema must be present in one of Iglu registries in resolver configura
 
 `create` just creates empty table with atomic structure.
 
-```
-./snowplow-bigquery-mutator \
+```bash
+$ ./snowplow-bigquery-mutator \
     create \
     --config $CONFIG \
     --resolver $RESOLVER
 ```
 
+### Repeater
+
+It is better to constantly run Repeater on a small/cheap node or Docker container.
+
+```bash
+$ ./snowplow-bigquery-repeater \
+    create \
+    --config $CONFIG \
+    --resolver $RESOLVER \
+    --failedInsertsSub $FAILED_INSERTS_SUB \
+    --deadEndBucket $DEAD_END_GCS \   # Must start with gcs:\\ prefix
+    --desperatesBufferSize 20 \       # Size of a batch to send to a dead end bucket
+    --desperatesWindow 20 \           # Window duration, after which bad rows will be sunk into dead end bucket
+    --backoffPeriod 900               # Amount of seconds to wait before attempting an re-insert (calculated against etl_tstamp)
+```
+`desperatesBufferSize`, `desperatesWindow`, `backoffPeriod` are optional parameters.
+
 ### Forwarder
 
 Forwarder as well as Loader can be submitted from any machine authenticated to submit Dataflow jobs.
 
-```
-./snowplow-bigquery-forwarder \
+```bash
+$ ./snowplow-bigquery-forwarder \
     --config=$CONFIG \
     --resolver=$RESOLVER
     --failedInsertsSub=$FAILED_INSERTS_SUB
@@ -152,15 +168,16 @@ Forwarder as well as Loader can be submitted from any machine authenticated to s
 
 Its only unique option is `failedInsertsSub`, which is a subscription (which must be created *upfront*) with failed inserts.
 
-Note that by convention both Dataflow jobs (Forwarder and Loader) accept CLI options with `=` symbol and camelCase, while Mutator accepts in UNIX style (without `=`).
+Note that by convention both Dataflow jobs (Forwarder and Loader) accept CLI options with `=` symbol and camelCase, while Mutator and Forwarder accept them in UNIX style (without `=`).
 
 ## Docker support
 
-All three applications are available as Docker images.
+All four applications are available as Docker images.
 
-* `snowplow-docker-registry.bintray.io/snowplow/snowplow-bigquery-loader:0.1.0`
-* `snowplow-docker-registry.bintray.io/snowplow/snowplow-bigquery-forwarder:0.1.0`
-* `snowplow-docker-registry.bintray.io/snowplow/snowplow-bigquery-mutator:0.1.0`
+* `snowplow-docker-registry.bintray.io/snowplow/snowplow-bigquery-loader:0.2.0`
+* `snowplow-docker-registry.bintray.io/snowplow/snowplow-bigquery-mutator:0.2.0`
+* `snowplow-docker-registry.bintray.io/snowplow/snowplow-bigquery-repeater:0.2.0`
+* `snowplow-docker-registry.bintray.io/snowplow/snowplow-bigquery-forwarder:0.2.0`
 
 ## Partitioning
 
@@ -171,6 +188,6 @@ Mutator's `create` does not automatically adding partitioning yet.
 [topics-and-formats]: https://github.com/snowplow-incubator/snowplow-bigquery-loader/wiki#topics-and-message-formats
 [streaming-inserts]: https://cloud.google.com/bigquery/streaming-data-into-bigquery
 [load-jobs]: https://cloud.google.com/bigquery/docs/reference/rest/v2/jobs
-[forwarder]: TODO
+[repeater]: https://github.com/snowplow-incubator/snowplow-bigquery-loader/wiki#snowplow-bigquery-repeater
 [dataflow-cli]: https://cloud.google.com/dataflow/pipelines/specifying-exec-params#setting-other-cloud-pipeline-options
 [partitioning-setup]: https://cloud.google.com/bigquery/docs/creating-column-partitions
