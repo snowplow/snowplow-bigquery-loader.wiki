@@ -85,13 +85,16 @@ All four apps accept a path to a config file as specified above, and to an Iglu 
 
 ### Loader
 
-Loader accepts these two arguments and [any other][dataflow-cli] supported by Google Cloud Dataflow.
+Loader accepts two required arguments, one optional argument, and [any other][dataflow-cli] supported by Google Cloud Dataflow.
 
 ```bash
 $ ./snowplow-bigquery-loader \
     --config=$CONFIG \
     --resolver=$RESOLVER
+    --labels={"key1":"val1","key2":"val2"} # optional
 ```
+
+The optional `labels` argument accepts a JSON with key-value pairs that will be used as [labels](https://cloud.google.com/compute/docs/labeling-resources) to the Cloud Dataflow job. This will be helpful if you are launching Loader as a Kubernetes job: because labels assigned to the job will not be replicated in the resulting Dataflow job.
 
 This can be launched from any machine authenticated to submit Dataflow jobs.
 
@@ -162,10 +165,13 @@ Like Loader, Forwarder can be submitted from any machine authenticated to submit
 $ ./snowplow-bigquery-forwarder \
     --config=$CONFIG \
     --resolver=$RESOLVER
+    --labels={"key1":"val1","key2":"val2"} # optional
     --failedInsertsSub=$FAILED_INSERTS_SUB
 ```
 
 Its only unique option is `failedInsertsSub`, which is a subscription (that must be created *upfront*) to the `failedInserts` topic.
+
+The `labels` argument works the same as with Loader.
 
 By convention both Dataflow jobs (Forwarder and Loader) accept CLI options with `=` symbol and camelCase, while Mutator and Repeater accept them in UNIX style (without `=`).
 
@@ -173,10 +179,10 @@ By convention both Dataflow jobs (Forwarder and Loader) accept CLI options with 
 
 All four applications are available as Docker images.
 
-* `snowplow-docker-registry.bintray.io/snowplow/snowplow-bigquery-loader:0.2.0`
-* `snowplow-docker-registry.bintray.io/snowplow/snowplow-bigquery-mutator:0.2.0`
-* `snowplow-docker-registry.bintray.io/snowplow/snowplow-bigquery-repeater:0.2.0`
-* `snowplow-docker-registry.bintray.io/snowplow/snowplow-bigquery-forwarder:0.2.0`
+* `snowplow-docker-registry.bintray.io/snowplow/snowplow-bigquery-loader:0.3.0`
+* `snowplow-docker-registry.bintray.io/snowplow/snowplow-bigquery-mutator:0.3.0`
+* `snowplow-docker-registry.bintray.io/snowplow/snowplow-bigquery-repeater:0.3.0`
+* `snowplow-docker-registry.bintray.io/snowplow/snowplow-bigquery-forwarder:0.3.0`
 
 ## Partitioning
 
