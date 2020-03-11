@@ -1,3 +1,5 @@
+**This wiki page is no longer being maintained.** For up-to-date documentation, please refer to the [Snowplow Docs](https://docs.snowplowanalytics.com/docs/open-source/setup-snowplow-on-gcp/setup-bigquery-destination/technical-architecture/) website.
+
 ## Overview
 
 This is a project to load Snowplow enriched events into [Google BigQuery](https://cloud.google.com/bigquery/).
