@@ -1,1 +1,1 @@
-**This wiki page is no longer being maintained.** For up-to-date documentation, please refer to the [Snowplow Docs](https://docs.snowplowanalytics.com/docs/open-source/setup-snowplow-on-gcp/setup-bigquery-destination/technical-architecture/) website.
+**This wiki page is no longer being maintained.** For up-to-date documentation, please refer to the [Snowplow Docs](https://docs.snowplowanalytics.com/docs/setup-snowplow-on-gcp/setup-bigquery-destination/) website.
